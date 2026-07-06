@@ -1,0 +1,25 @@
+# Copy to config.toml and tune. All values shown are the built-in defaults,
+# so an empty/missing config.toml behaves identically to this file.
+
+[sources]
+# Subreddits to watch. Add niche/early ones to catch memes sooner; add big
+# ones (memes, dankmemes) for coverage.
+subreddits = ["memes", "dankmemes", "MemeEconomy", "me_irl", "AdviceAnimals"]
+
+# Which listings to pull. "rising" is the early-signal feed; "new" is the
+# firehose. "hot" works too but skews toward things that already made it.
+feeds = ["rising", "new"]
+
+fetch_limit = 50       # posts pulled per feed per subreddit
+include_nsfw = false
+
+[ranking]
+# The bar a post must clear to fire an alert.
+min_score = 40         # ignore posts below this many upvotes
+min_velocity = 40.0    # required upvotes-per-hour (the "is it climbing?" test)
+min_age_hours = 0.5    # age floor: a 3-upvote 2-min-old post isn't "fast"
+max_age_hours = 18.0   # ignore posts older than this (already peaked)
+
+# Perceptual-hash dedup (needs Pillow + imagehash). Two images within this
+# Hamming distance are treated as the same meme. 0 = identical, ~10 = loose.
+phash_distance = 6

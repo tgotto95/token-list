@@ -1,0 +1,6 @@
+# local state + secrets — never commit
+seen.sqlite3
+config.toml
+.env
+__pycache__/
+*.pyc
