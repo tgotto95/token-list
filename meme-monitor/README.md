@@ -68,14 +68,37 @@ export TELEGRAM_CHAT_ID="987654321"
 
 ## Running it 24/7
 
-It's a plain loop, so anything works. Two common options:
+A phone can't keep the loop alive in the background, so let a free cloud runner
+do it. Pick whichever fits:
+
+### Option A — GitHub Actions (no computer needed; set up from your phone)
+
+A workflow at `.github/workflows/meme-monitor.yml` runs one pass on a schedule
+using free Actions minutes. Setup is entirely phone-doable:
+
+1. **Install the [ntfy](https://ntfy.sh/) app** and pick an unguessable topic
+   name, e.g. `memes-7yq2x`. Subscribe to it in the app.
+2. In the repo on github.com (mobile browser or GitHub app):
+   **Settings → Secrets and variables → Actions → New repository secret** →
+   name `NTFY_TOPIC`, value `memes-7yq2x`. (Add `TELEGRAM_BOT_TOKEN` /
+   `TELEGRAM_CHAT_ID` too if you want Telegram.)
+3. **Merge this workflow to your default branch** — scheduled workflows only
+   run from the default branch. (You can test it before merging from the
+   **Actions** tab → *meme-monitor* → **Run workflow**.)
+
+That's it — memes now land on your phone every ~15 min. The bot's "already
+alerted" DB is cached between runs so you don't get repeats. Tune the interval
+via the `cron:` line (mind free-minute limits on private repos — see the
+comments in the workflow).
+
+### Option B — any always-on machine (Pi, home server, free-tier VM)
 
 **cron** (one pass every 5 min — state lives in `seen.sqlite3`):
 ```cron
 */5 * * * * cd /path/to/meme-monitor && /usr/bin/python3 meme_monitor.py --once >> monitor.log 2>&1
 ```
 
-**systemd / any always-on box / free-tier VM:** just run `--loop`.
+**systemd / a box you leave on:** just run `python3 meme_monitor.py --loop`.
 
 ## Tuning
 

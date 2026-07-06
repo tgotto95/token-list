@@ -1,0 +1,65 @@
+# Runs the meme-monitor bot on a schedule using free GitHub Actions minutes,
+# so you don't need a computer or phone staying awake. Alerts go to your phone
+# via ntfy (and/or Telegram) — see meme-monitor/README.md for the 3-step setup.
+#
+# NOTE: scheduled workflows only run from the repository's DEFAULT branch, so
+# this file has to be merged to that branch before the schedule kicks in. Until
+# then you can run it by hand from the Actions tab ("Run workflow").
+name: meme-monitor
+
+on:
+  # Every 15 minutes. Public repos: Actions minutes are free, lower this freely.
+  # Private repos: you get 2,000 free min/month — */15 is ~2,880 runs, so drop
+  # to "*/30" (or higher) to stay in the free tier. GitHub also throttles very
+  # frequent crons and may delay a run under load; treat the interval as "about".
+  schedule:
+    - cron: "*/15 * * * *"
+  # Lets you trigger a run manually from the Actions tab to test.
+  workflow_dispatch: {}
+
+# Never let two runs overlap and fight over the saved state.
+concurrency:
+  group: meme-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r meme-monitor/requirements.txt
+
+      # Restore the "already alerted" DB from the previous run so we don't
+      # re-notify the same memes. restore-keys grabs the most recent cache
+      # whose key starts with "meme-seen-".
+      - name: Restore alert history
+        uses: actions/cache/restore@v4
+        with:
+          path: meme-monitor/seen.sqlite3
+          key: meme-seen-${{ github.run_id }}
+          restore-keys: |
+            meme-seen-
+
+      - name: Check for trending memes
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          cd meme-monitor
+          python3 meme_monitor.py --once
+
+      # Persist the updated DB for the next run (new cache each run; GitHub
+      # evicts old ones automatically).
+      - name: Save alert history
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: meme-monitor/seen.sqlite3
+          key: meme-seen-${{ github.run_id }}
